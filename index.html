@@ -1,0 +1,1810 @@
+<!DOCTYPE html>
+<html lang="fi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Reitti — kuljetusapuri</title>
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Reitti">
+<meta name="theme-color" content="#0B0E14">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.json">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0B0E14; --panel:#141926; --panel-2:#1B2231; --panel-3:#232C3E;
+    --line:#28324a; --line-soft:#1E2637;
+    --text:#E9EDF5; --dim:#8A94AB; --faint:#59637A;
+    --amber:#FFA51F; --amber-2:#FFC46B; --amber-soft:rgba(255,165,31,.13);
+    --mint:#46E5A0; --mint-soft:rgba(70,229,160,.13);
+    --rose:#FF6B52; --rose-soft:rgba(255,107,82,.13);
+    --sky:#57C8FF; --sky-soft:rgba(87,200,255,.12);
+    --r:16px; --r-sm:11px; --r-xs:8px;
+    --ui:'Space Grotesk',-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif;
+    --mono:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+    --pad:14px;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{margin:0;padding:0;width:100%;max-width:100%;overflow-x:hidden;}
+  body{
+    background:var(--ink); color:var(--text); font-family:var(--ui);
+    -webkit-font-smoothing:antialiased; min-height:100vh; font-size:15px;
+    overscroll-behavior-y:none;
+  }
+  button,input,textarea,select{font-family:inherit;font-size:inherit;color:inherit;}
+  .mono{font-family:var(--mono);font-variant-numeric:tabular-nums;}
+  .app{max-width:600px;margin:0 auto;padding:0 var(--pad) 140px;overflow-x:hidden;}
+  [hidden]{display:none !important;}
+  :focus-visible{outline:2px solid var(--amber);outline-offset:2px;}
+
+  /* ---------- Topbar ---------- */
+  .topbar{
+    display:flex;align-items:center;gap:10px;
+    padding:calc(env(safe-area-inset-top) + 14px) 0 10px;
+  }
+  .mark{
+    width:32px;height:32px;border-radius:9px;background:var(--amber-soft);
+    display:flex;align-items:center;justify-content:center;flex-shrink:0;
+  }
+  .mark svg{width:18px;height:18px;}
+  .topbar h1{font-size:17px;font-weight:700;margin:0;letter-spacing:-.02em;flex:1;}
+  .ghost-btn{
+    height:36px;min-width:36px;padding:0 11px;border-radius:9px;border:1px solid var(--line);
+    background:var(--panel);color:var(--dim);font-size:13px;font-weight:600;
+    display:inline-flex;align-items:center;justify-content:center;gap:6px;cursor:pointer;
+  }
+  .ghost-btn:active{background:var(--panel-2);}
+
+  /* ---------- Status strip ---------- */
+  .strip{
+    display:flex;gap:8px;overflow-x:auto;padding-bottom:12px;margin:0 calc(var(--pad) * -1);
+    padding-left:var(--pad);padding-right:var(--pad);scrollbar-width:none;
+  }
+  .strip::-webkit-scrollbar{display:none;}
+  .chip{
+    flex:0 0 auto;display:inline-flex;align-items:center;gap:7px;
+    background:var(--panel);border:1px solid var(--line);border-radius:999px;
+    padding:7px 12px;font-size:12.5px;color:var(--dim);white-space:nowrap;cursor:pointer;
+  }
+  .chip b{color:var(--text);font-family:var(--mono);font-weight:600;}
+  .chip .dot{width:7px;height:7px;border-radius:50%;background:var(--faint);flex-shrink:0;}
+  .chip.ok .dot{background:var(--mint);}
+  .chip.warn .dot{background:var(--amber);}
+  .chip.bad .dot{background:var(--rose);}
+  .chip.pending .dot{background:var(--amber);animation:pulse 1.4s ease-in-out infinite;}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.3}}
+  @media (prefers-reduced-motion:reduce){.chip.pending .dot{animation:none}}
+
+  /* ---------- Composer ---------- */
+  .composer{
+    background:var(--panel);border:1px solid var(--line);border-radius:var(--r);
+    padding:12px;margin-bottom:14px;
+  }
+  .composer .row{display:flex;gap:8px;margin-bottom:8px;}
+  .composer .row:last-child{margin-bottom:0;}
+  .inp{
+    width:100%;background:var(--ink);border:1px solid var(--line);border-radius:var(--r-sm);
+    padding:12px 12px;color:var(--text);font-size:16px;min-height:46px;
+  }
+  .inp::placeholder{color:var(--faint);}
+  input[type=time].inp{color-scheme:dark;font-family:var(--mono);}
+  .field{position:relative;flex:1;}
+  .btn{
+    border:none;border-radius:var(--r-sm);font-weight:700;font-size:15px;
+    padding:13px 14px;min-height:48px;cursor:pointer;display:inline-flex;
+    align-items:center;justify-content:center;gap:7px;
+  }
+  .btn-amber{background:var(--amber);color:#1A1200;flex:1;}
+  .btn-amber:active{background:var(--amber-2);}
+  .btn-amber:disabled{opacity:.5;}
+  .btn-quiet{
+    background:var(--panel-2);color:var(--text);border:1px solid var(--line);
+    font-weight:600;font-size:14px;
+  }
+  .btn-quiet:active{background:var(--panel-3);}
+  .btn-row{display:flex;gap:8px;min-width:0;}
+  .btn-row > *{flex:1 1 0;min-width:0;}
+  .err{color:var(--rose);font-size:13px;margin-top:8px;line-height:1.4;}
+
+  /* suggestions */
+  .sugg{
+    position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:30;
+    background:var(--panel-2);border:1px solid var(--line);border-radius:var(--r-sm);
+    overflow:hidden;box-shadow:0 12px 30px rgba(0,0,0,.5);max-height:260px;overflow-y:auto;
+  }
+  .sugg button{
+    display:block;width:100%;text-align:left;background:none;border:none;
+    border-bottom:1px solid var(--line-soft);padding:11px 12px;font-size:14px;cursor:pointer;
+  }
+  .sugg button:last-child{border-bottom:none;}
+  .sugg button:active{background:var(--panel-3);}
+  .sugg .s-main{font-weight:600;}
+  .sugg .s-sub{font-size:12px;color:var(--dim);margin-top:2px;}
+
+  /* ---------- Next-up hero ---------- */
+  .hero{
+    background:linear-gradient(160deg,var(--panel-2),var(--panel));
+    border:1px solid var(--line);border-radius:var(--r);padding:14px;margin-bottom:14px;
+    position:relative;overflow:hidden;
+  }
+  .hero::before{
+    content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--amber);
+  }
+  .hero-label{
+    font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--amber);
+    font-weight:700;margin-bottom:8px;
+  }
+  .hero-top{display:flex;align-items:flex-start;gap:12px;min-width:0;}
+  .hero-name{font-size:19px;font-weight:700;line-height:1.2;letter-spacing:-.01em;
+    overflow-wrap:anywhere;}
+  .hero-addr{font-size:13.5px;color:var(--dim);margin-top:3px;line-height:1.35;
+    overflow-wrap:anywhere;}
+  .hero-eta{
+    font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:30px;font-weight:700;
+    color:var(--amber);line-height:1;margin-left:auto;flex-shrink:0;letter-spacing:-.02em;
+  }
+  .hero-sub{font-size:12.5px;color:var(--faint);margin-top:2px;text-align:right;font-family:var(--mono);}
+  .hero-actions{display:flex;gap:8px;margin-top:12px;min-width:0;}
+  .hero-actions .btn{flex:1 1 0;min-width:0;padding-left:8px;padding-right:8px;font-size:14px;}
+
+  /* ---------- Route list ---------- */
+  .sec-head{
+    display:flex;align-items:baseline;justify-content:space-between;
+    padding:2px 2px 8px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--faint);font-weight:700;
+  }
+  .route{list-style:none;margin:0 0 14px;padding:0;}
+  .stop{display:grid;grid-template-columns:26px minmax(0,1fr);column-gap:11px;position:relative;}
+  .stop:not(:last-child){padding-bottom:10px;}
+  .stop:not(:last-child)::after{
+    content:'';position:absolute;top:26px;bottom:-2px;left:12px;width:2px;
+    background:var(--line);z-index:0;
+  }
+  .stop.late:not(:last-child)::after{background:var(--rose-soft);}
+  .rail{position:relative;z-index:1;padding-top:12px;}
+  .pip{
+    width:24px;height:24px;border-radius:50%;background:var(--ink);
+    border:2px solid var(--amber);color:var(--amber);font-family:var(--mono);
+    font-weight:600;font-size:11px;display:flex;align-items:center;justify-content:center;
+  }
+  .stop.locked .pip{border-color:var(--mint);color:var(--mint);}
+  .stop.late .pip{border-color:var(--rose);color:var(--rose);}
+  .stop.done .pip{background:var(--mint);border-color:var(--mint);color:#062315;}
+  .stop.done .card{opacity:.5;}
+  .card{
+    background:var(--panel);border:1px solid var(--line);border-radius:var(--r-sm);
+    padding:10px 11px;cursor:pointer;min-width:0;overflow:hidden;
+  }
+  .card:active{background:var(--panel-2);}
+  .c-top{display:flex;align-items:baseline;gap:10px;min-width:0;}
+  .c-name{font-weight:700;font-size:15px;line-height:1.25;flex:1;min-width:0;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .c-time{
+    font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:19px;font-weight:700;
+    color:var(--amber);flex-shrink:0;letter-spacing:-.01em;
+  }
+  .stop.locked .c-time{color:var(--mint);}
+  .stop.late .c-time{color:var(--rose);}
+  .c-addr{font-size:12.5px;color:var(--dim);margin-top:2px;line-height:1.3;
+    overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:7px;min-width:0;}
+  .tag{
+    font-size:11px;font-weight:600;padding:3px 7px;border-radius:5px;
+    max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+    background:var(--panel-3);color:var(--dim);font-family:var(--mono);
+  }
+  .tag.t-mint{background:var(--mint-soft);color:var(--mint);}
+  .tag.t-rose{background:var(--rose-soft);color:var(--rose);}
+  .tag.t-amber{background:var(--amber-soft);color:var(--amber);}
+  .tag.t-sky{background:var(--sky-soft);color:var(--sky);}
+  .c-actions{display:flex;gap:6px;margin-top:8px;min-width:0;}
+  .c-actions button{
+    flex:1 1 0;min-width:0;min-height:38px;border-radius:var(--r-xs);border:1px solid var(--line);
+    background:var(--ink);color:var(--dim);font-size:12.5px;font-weight:600;cursor:pointer;
+    display:flex;align-items:center;justify-content:center;gap:5px;
+  }
+  .c-actions button:active{background:var(--panel-2);}
+  .c-actions .a-go{color:var(--amber);border-color:rgba(255,165,31,.3);}
+  .c-actions .a-ok{color:var(--mint);border-color:rgba(70,229,160,.3);}
+
+  .empty{
+    text-align:center;color:var(--dim);font-size:14px;padding:30px 22px;line-height:1.55;
+    background:var(--panel);border:1px dashed var(--line);border-radius:var(--r);
+  }
+  .empty b{color:var(--text);display:block;margin-bottom:5px;font-size:15px;}
+
+  .gaps{
+    background:var(--sky-soft);border:1px solid rgba(87,200,255,.22);border-radius:var(--r-sm);
+    padding:10px 12px;margin-bottom:14px;font-size:13px;color:var(--sky);line-height:1.45;
+  }
+  .gaps b{font-family:var(--mono);}
+
+  /* ---------- Tools ---------- */
+  .tools{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:16px;}
+  .tools .btn{width:100%;}
+  .foot{text-align:center;font-size:11px;color:var(--faint);line-height:1.6;padding-top:4px;}
+  .ver{font-family:var(--mono);opacity:.7;}
+  .foot a{color:var(--faint);}
+
+  /* ---------- Sheets ---------- */
+  .overlay{
+    position:fixed;inset:0;background:rgba(5,7,11,.72);z-index:60;
+    display:flex;align-items:flex-end;justify-content:center;
+    -webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);
+  }
+  .sheet{
+    width:100%;max-width:600px;background:var(--panel);border-radius:20px 20px 0 0;
+    border-top:1px solid var(--line);max-height:92vh;overflow-y:auto;
+    padding:8px var(--pad) calc(env(safe-area-inset-bottom) + 16px);
+    animation:rise .22s cubic-bezier(.2,.8,.3,1);
+  }
+  @keyframes rise{from{transform:translateY(18px);opacity:.4}to{transform:none;opacity:1}}
+  @media (prefers-reduced-motion:reduce){.sheet{animation:none}}
+  .grab{width:36px;height:4px;border-radius:99px;background:var(--line);margin:6px auto 12px;}
+  .sheet h2{font-size:17px;font-weight:700;margin:0 0 3px;letter-spacing:-.01em;}
+  .sheet .sub{font-size:13px;color:var(--dim);margin:0 0 14px;line-height:1.45;}
+  .sheet-btn{
+    min-width:0;overflow:hidden;display:flex;align-items:center;justify-content:center;gap:8px;width:100%;
+    text-decoration:none;background:var(--panel-2);color:var(--text);
+    border:1px solid var(--line);border-radius:var(--r-sm);padding:13px;
+    font-weight:600;font-size:15px;margin-bottom:8px;cursor:pointer;min-height:48px;
+  }
+  .sheet-btn:active{background:var(--panel-3);}
+  .sheet-btn.danger{color:var(--rose);}
+  .sheet-btn.cancel{background:none;border:none;color:var(--dim);margin-bottom:0;}
+
+  /* ---------- Slot picker (signature) ---------- */
+  .slot{
+    display:block;width:100%;text-align:left;background:var(--panel-2);
+    border:1px solid var(--line);border-radius:var(--r);padding:0;margin-bottom:10px;
+    cursor:pointer;overflow:hidden;position:relative;
+  }
+  .slot:active{border-color:var(--amber);}
+  .slot.best{border-color:rgba(255,165,31,.5);background:linear-gradient(180deg,var(--amber-soft),var(--panel-2));}
+  .slot-flag{
+    position:absolute;top:0;right:0;background:var(--amber);color:#1A1200;
+    font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+    padding:4px 9px;border-radius:0 0 0 9px;
+  }
+  .slot-main{display:flex;align-items:center;gap:13px;padding:13px 13px 9px;}
+  .slot-time{
+    font-family:var(--mono);font-variant-numeric:tabular-nums;font-size:27px;font-weight:700;
+    color:var(--amber);line-height:1;letter-spacing:-.03em;white-space:nowrap;
+  }
+  .slot.warnrow .slot-time{color:var(--rose);}
+  .slot-meta{flex:1 1 0;min-width:0;}
+  .slot-pos{font-size:13.5px;font-weight:600;line-height:1.3;overflow-wrap:anywhere;}
+  .slot-cost{font-size:12px;color:var(--dim);margin-top:2px;font-family:var(--mono);}
+  .slot-warn{font-size:12px;color:var(--rose);margin-top:3px;line-height:1.35;}
+  .slot-soft{font-size:12px;color:var(--amber);margin-top:3px;line-height:1.35;}
+  .slot-ok{font-size:12px;color:var(--mint);margin-top:3px;}
+  /* ribbon */
+  .ribbon{position:relative;height:26px;margin:0 13px 11px;}
+  .ribbon-track{position:absolute;left:0;right:0;top:9px;height:2px;background:var(--line);border-radius:2px;}
+  .ribbon i{
+    position:absolute;top:5px;width:9px;height:9px;border-radius:50%;
+    background:var(--panel-3);border:1.5px solid var(--faint);margin-left:-5px;
+  }
+  .ribbon i.locked{border-color:var(--mint);}
+  .ribbon i.new{
+    width:15px;height:15px;top:2px;margin-left:-8px;background:var(--amber);
+    border-color:var(--amber);box-shadow:0 0 0 4px rgba(255,165,31,.18);
+  }
+  .ribbon span{
+    position:absolute;top:16px;font-size:9.5px;color:var(--faint);font-family:var(--mono);
+    transform:translateX(-50%);white-space:nowrap;
+  }
+
+  /* ---------- Settings / forms in sheets ---------- */
+  .fset{margin-bottom:14px;}
+  .fset label{display:block;font-size:12px;color:var(--dim);margin-bottom:6px;font-weight:600;}
+  .fset .hint{font-size:11.5px;color:var(--faint);margin-top:5px;line-height:1.4;}
+  .seg{display:flex;background:var(--ink);border:1px solid var(--line);border-radius:var(--r-sm);padding:3px;gap:3px;}
+  .seg button{
+    flex:1;background:none;border:none;border-radius:8px;padding:9px 6px;
+    font-size:13.5px;font-weight:600;color:var(--dim);cursor:pointer;min-height:40px;
+  }
+  .seg button.on{background:var(--amber);color:#1A1200;}
+  textarea.inp{min-height:74px;resize:vertical;line-height:1.5;font-size:15px;}
+  .split2{display:flex;gap:8px;}
+  .split2 > *{flex:1;}
+
+  /* ---------- Toast ---------- */
+  .toast{
+    position:fixed;left:var(--pad);right:var(--pad);bottom:calc(env(safe-area-inset-bottom) + 14px);
+    max-width:572px;margin:0 auto;background:var(--panel-3);border:1px solid var(--line);
+    padding:12px 13px;border-radius:var(--r-sm);font-size:13.5px;z-index:90;
+    box-shadow:0 10px 30px rgba(0,0,0,.55);display:flex;align-items:center;gap:11px;line-height:1.4;
+  }
+  .toast.err{border-color:rgba(255,107,82,.45);color:var(--rose);}
+  .toast.good{border-color:rgba(70,229,160,.4);}
+  .toast button{
+    background:none;border:none;color:var(--amber);font-weight:700;font-size:13.5px;
+    cursor:pointer;flex-shrink:0;padding:4px 2px;
+  }
+  .toast span{flex:1;}
+
+  /* ---------- Navigointitila (toinen puhelin) ---------- */
+  .navmode{max-width:600px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 18px) var(--pad) 40px;}
+  .nm-head{display:flex;align-items:center;gap:11px;margin-bottom:16px;}
+  .nm-title{font-size:17px;font-weight:700;letter-spacing:-.01em;}
+  .nm-sub{font-size:12.5px;color:var(--dim);margin-top:1px;}
+  .nm-hero{
+    background:linear-gradient(160deg,var(--panel-2),var(--panel));border:1px solid var(--line);
+    border-radius:var(--r);padding:20px 16px;margin-bottom:12px;text-align:center;
+  }
+  .nm-name{font-size:24px;font-weight:700;letter-spacing:-.02em;line-height:1.15;}
+  .nm-addr{font-size:14px;color:var(--dim);line-height:1.4;margin-top:5px;}
+  .nm-time{font-family:var(--mono);font-size:15px;color:var(--mint);margin-top:9px;font-weight:600;}
+  .nm-big{
+    display:flex;align-items:center;justify-content:center;gap:9px;width:100%;
+    background:var(--amber);color:#1A1200;border:none;border-radius:var(--r-sm);
+    padding:18px;font-size:18px;font-weight:700;text-decoration:none;margin-bottom:8px;min-height:62px;
+  }
+  .nm-big:active{background:var(--amber-2);}
+  .nm-row{
+    display:flex;align-items:center;gap:11px;background:var(--panel);border:1px solid var(--line);
+    border-radius:var(--r-sm);padding:10px 11px;margin-bottom:8px;
+  }
+  .nm-row.seen{opacity:.42;}
+  .nm-num{
+    width:26px;height:26px;border-radius:50%;border:2px solid var(--amber);color:var(--amber);
+    font-family:var(--mono);font-size:11px;font-weight:600;flex-shrink:0;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .nm-info{flex:1 1 0;min-width:0;}
+  .nm-info b{display:block;font-size:14.5px;line-height:1.25;}
+  .nm-info span{display:block;font-size:12.5px;color:var(--dim);overflow:hidden;
+    text-overflow:ellipsis;white-space:nowrap;margin-top:1px;}
+  .nm-go{
+    flex-shrink:0;background:var(--amber);color:#1A1200;border:none;border-radius:var(--r-xs);
+    padding:0 15px;font-weight:700;font-size:13px;text-decoration:none;min-height:44px;
+    display:flex;align-items:center;
+  }
+  .nm-foot{display:flex;gap:8px;margin-top:18px;}
+  .nm-foot .btn{flex:1;}
+  .nm-note{font-size:12.5px;color:var(--faint);text-align:center;margin:12px 0;line-height:1.5;}
+  .nm-note b{color:var(--amber);}
+
+  /* ---------- Progress ---------- */
+  .prog{height:3px;background:var(--line);border-radius:2px;overflow:hidden;margin-top:10px;}
+  .prog i{display:block;height:100%;background:var(--amber);transition:width .2s;}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <span class="mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#FFA51F" stroke-width="2" stroke-linecap="round">
+        <path d="M4 20 L20 5"/><circle cx="19" cy="5" r="3.2" fill="#FFA51F"/>
+        <circle cx="12" cy="12" r="2.2"/><circle cx="4.5" cy="19.5" r="2.2"/>
+      </svg>
+    </span>
+    <h1>Reitti</h1>
+    <button class="ghost-btn" id="btnBulk">Liitä lista</button>
+    <button class="ghost-btn" id="btnSettings" aria-label="Asetukset">⚙</button>
+  </header>
+
+  <div class="strip" id="strip"></div>
+
+  <section class="composer">
+    <form id="addForm" autocomplete="off">
+      <div class="row">
+        <div class="field"><input class="inp" type="text" id="inName" placeholder="Nimi (Anna, Snap-nimi, tilaus…)" required></div>
+      </div>
+      <div class="row">
+        <div class="field">
+          <input class="inp" type="text" id="inAddr" placeholder="Osoite" required>
+          <div class="sugg" id="suggBox" hidden></div>
+        </div>
+      </div>
+      <div class="row">
+        <input class="inp" type="time" id="inTime" style="flex:0 0 118px" title="Jos asiakas antoi ajan">
+        <button type="submit" class="btn btn-amber" id="btnAsk">Katso ajat</button>
+      </div>
+      <div class="err" id="addErr" hidden></div>
+    </form>
+  </section>
+
+  <section id="heroWrap"></section>
+
+  <div class="gaps" id="gapsBox" hidden></div>
+
+  <section>
+    <div class="sec-head" id="routeHead" hidden><span>Reitti</span><span id="routeHeadRight"></span></div>
+    <ul class="route" id="routeList"></ul>
+    <div class="empty" id="emptyBox">
+      <b>Ei kuljetuksia vielä</b>
+      Lisää ensimmäinen yltä, tai liitä koko lista kerralla “Liitä lista” -napista.
+    </div>
+  </section>
+
+  <div class="tools" id="tools" hidden>
+    <button class="btn btn-quiet" id="btnOptimize">Optimoi järjestys</button>
+    <button class="btn btn-quiet" id="btnExport">Vie karttaan</button>
+    <button class="btn btn-quiet" id="btnCopyList">Kopioi lista</button>
+    <button class="btn btn-quiet" id="btnDone">Valmiit (<span id="doneCount">0</span>)</button>
+  </div>
+
+  <footer class="foot">
+    Osoitteet: Photon / Nominatim · Ajoajat: OSRM · © OpenStreetMap<br>
+    Kaikki tiedot pysyvät vain tässä puhelimessa. · <span class="ver">v4</span>
+  </footer>
+</div>
+
+<div class="navmode" id="navMode" hidden>
+  <div class="nm-head">
+    <span class="mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#FFA51F" stroke-width="2" stroke-linecap="round">
+        <path d="M4 20 L20 5"/><circle cx="19" cy="5" r="3.2" fill="#FFA51F"/>
+        <circle cx="12" cy="12" r="2.2"/><circle cx="4.5" cy="19.5" r="2.2"/>
+      </svg>
+    </span>
+    <div><div class="nm-title" id="nmTitle">Navigointi</div>
+    <div class="nm-sub" id="nmSub"></div></div>
+  </div>
+  <div id="nmBody"></div>
+  <div class="nm-foot">
+    <button class="btn btn-quiet" id="nmImport">Tuo tähän puhelimeen</button>
+    <button class="btn btn-quiet" id="nmExit">Oma lista</button>
+  </div>
+</div>
+
+<div class="toast" id="toast" hidden></div>
+
+<!-- ===== Slot picker ===== -->
+<div class="overlay" id="slotSheet" hidden>
+  <div class="sheet">
+    <div class="grab"></div>
+    <h2 id="slotTitle">Milloin ehdit?</h2>
+    <p class="sub" id="slotSub"></p>
+    <div id="slotList"></div>
+    <button class="sheet-btn cancel" data-close="slotSheet">Peruuta</button>
+  </div>
+</div>
+
+<!-- ===== Stop detail ===== -->
+<div class="overlay" id="stopSheet" hidden>
+  <div class="sheet">
+    <div class="grab"></div>
+    <h2 id="stopTitle">Pysähdys</h2>
+    <p class="sub" id="stopSub"></p>
+    <div id="stopBody"></div>
+    <button class="sheet-btn cancel" data-close="stopSheet">Sulje</button>
+  </div>
+</div>
+
+<!-- ===== Bulk add ===== -->
+<div class="overlay" id="bulkSheet" hidden>
+  <div class="sheet">
+    <div class="grab"></div>
+    <h2>Liitä koko lista</h2>
+    <p class="sub">Yksi kuljetus per rivi. Kellonaika rivillä on valinnainen — ilman sitä sovellus ehdottaa ajan.</p>
+    <textarea class="inp" id="bulkText" placeholder="Anna, Mannerheimintie 5&#10;Mikko, Hämeentie 12, 20.30&#10;Ville - Kalevankatu 3 klo 19&#10;Sanni; Puistokatu 8"></textarea>
+    <div class="prog" id="bulkProg" hidden><i style="width:0"></i></div>
+    <p class="sub" id="bulkStatus" style="margin-top:10px" hidden></p>
+    <div style="height:10px"></div>
+    <button class="sheet-btn" id="bulkGo" style="background:var(--amber);color:#1A1200;border:none;">Lisää kaikki reittiin</button>
+    <button class="sheet-btn cancel" data-close="bulkSheet">Peruuta</button>
+  </div>
+</div>
+
+<!-- ===== Export ===== -->
+<div class="overlay" id="exportSheet" hidden>
+  <div class="sheet">
+    <div class="grab"></div>
+    <h2>Vie karttaan</h2>
+    <p class="sub">Google Maps vie enintään 9 pysähdystä kerrallaan, siksi pitkä reitti on jaettu osiin. Waze osaa vain yhden kohteen kerrallaan.</p>
+    <div id="exportBody"></div>
+    <button class="sheet-btn cancel" data-close="exportSheet">Sulje</button>
+  </div>
+</div>
+
+<!-- ===== Settings ===== -->
+<div class="overlay" id="setSheet" hidden>
+  <div class="sheet">
+    <div class="grab"></div>
+    <h2>Asetukset</h2>
+    <p class="sub">Nämä vaikuttavat siihen, mitä aikoja sovellus lupaa asiakkaille.</p>
+
+    <div class="fset">
+      <label>Mistä lähdet</label>
+      <div class="seg" id="segStart">
+        <button data-v="gps">Oma sijainti</button>
+        <button data-v="manual">Kiinteä osoite</button>
+      </div>
+      <div id="startAddrWrap" style="margin-top:8px" hidden>
+        <div class="split2">
+          <input class="inp" type="text" id="inStartAddr" placeholder="Esim. Kotikatu 1, Tampere">
+          <button class="btn btn-quiet" id="btnStartAddr" style="flex:0 0 88px">Aseta</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="fset">
+      <label>Milloin lähdet liikkeelle</label>
+      <div class="seg" id="segWhen">
+        <button data-v="now">Heti</button>
+        <button data-v="time">Kello…</button>
+      </div>
+      <div id="startTimeWrap" style="margin-top:8px" hidden>
+        <input class="inp" type="time" id="inStartTime">
+      </div>
+    </div>
+
+    <div class="fset">
+      <label>Aikaa yhdellä pysähdyksellä</label>
+      <div class="split2">
+        <input class="inp mono" type="number" id="inService" min="0" max="60" step="1">
+        <input class="inp mono" type="number" id="inBuffer" min="0" max="60" step="1">
+      </div>
+      <p class="hint">Vasen: minuuttia per pysähdys (luovutus, pysäköinti). Oikea: pelivara, joka lisätään jokaiseen asiakkaalle luvattuun aikaan.</p>
+    </div>
+
+    <div class="fset">
+      <label>Luvatun ajan pituus</label>
+      <input class="inp mono" type="number" id="inWindow" min="0" max="60" step="5">
+      <p class="hint">0 = luvataan tarkka kello (20.15). 15 = luvataan haarukka (20.15–20.30). Haarukka on turvallisempi.</p>
+    </div>
+
+    <div class="fset">
+      <label>Kuinka tarkasti pidät luvatuista ajoista</label>
+      <div class="seg" id="segLate">
+        <button data-v="loose">Joustava</button>
+        <button data-v="normal">Normaali</button>
+        <button data-v="strict">Tarkka</button>
+      </div>
+      <p class="hint">Joustava: sovellus ehdottaa mielellään lyhyempää reittiä, vaikka joku joutuisi odottamaan vartin. Tarkka: luvatut ajat menevät kilometrien edelle. Yksittäisen asiakkaan ajan voi aina merkitä erikseen joustamattomaksi.</p>
+    </div>
+
+    <div class="fset">
+      <label>Oletuskaupunki</label>
+      <input class="inp" type="text" id="inCity" placeholder="Esim. Tampere">
+      <p class="hint">Lisätään osoitteen perään automaattisesti, jotta voit kirjoittaa pelkän kadun ja numeron.</p>
+    </div>
+
+    <div class="fset">
+      <label>Viestipohja asiakkaalle</label>
+      <textarea class="inp" id="inTpl"></textarea>
+      <p class="hint">Käytä merkintöjä {aika}, {nimi}, {min} ja {osoite}.</p>
+    </div>
+
+    <div class="fset">
+      <label>Keskinopeus ilman verkkoa (km/h)</label>
+      <input class="inp mono" type="number" id="inSpeed" min="10" max="120" step="1">
+      <p class="hint">Jos reittipalvelin ei vastaa, ajoajat arvioidaan linnuntietä tällä nopeudella.</p>
+    </div>
+
+    <button class="sheet-btn" id="btnSaveSet" style="background:var(--amber);color:#1A1200;border:none;">Tallenna</button>
+    <button class="sheet-btn danger" id="btnClearAll">Tyhjennä koko päivä</button>
+    <button class="sheet-btn cancel" data-close="setSheet">Sulje</button>
+  </div>
+</div>
+
+<!-- ===== Done list ===== -->
+<div class="overlay" id="doneSheet" hidden>
+  <div class="sheet">
+    <div class="grab"></div>
+    <h2>Valmiit tänään</h2>
+    <p class="sub" id="doneSub"></p>
+    <ul class="route" id="doneList"></ul>
+    <button class="sheet-btn cancel" data-close="doneSheet">Sulje</button>
+  </div>
+</div>
+<script>
+(function(){
+'use strict';
+
+/* ==================== Constants ==================== */
+var K_STOPS='reitti_stops_v2', K_SET='reitti_settings_v2', K_GEO='reitti_geo_v2', K_PAIR='reitti_pairs_v2';
+var EARLY_MS=10*60000;      // kuinka aikaisin saa saapua luvattua ikkunaa ennen
+var LATE_TOL=5;             // minuuttia armoa ikkunan lopun jälkeen ennen kuin lupaus "menee rikki"
+var ROAD_F=1.35;            // linnuntie -> tieverkko kerroin (varalaskenta)
+var PAIR_MAX=6000;
+
+var DEF={
+  startMode:'gps', startAddr:'', startLat:null, startLng:null,
+  whenMode:'now', startTime:'',
+  serviceMin:4, bufferMin:5, windowMin:15,
+  lateMode:'loose', city:'', speed:42,
+  tpl:'Moi! Ehdin sulle noin klo {aika} 👍'
+};
+
+/* ==================== State ==================== */
+var stops=[], set=Object.assign({},DEF);
+var gps=null, geoCache={}, pairs={};
+var matrixSig='', matrixAt=0, netWarned=false, netOk=true;
+var undoSnap=null, toastT=null, suggT=null, tickT=null;
+var slotCtx=null, bulkBusy=false;
+
+/* ==================== Storage ==================== */
+function load(){
+  try{ stops=JSON.parse(localStorage.getItem(K_STOPS))||[]; }catch(e){ stops=[]; }
+  try{ set=Object.assign({},DEF,JSON.parse(localStorage.getItem(K_SET))||{}); }catch(e){ set=Object.assign({},DEF); }
+  try{ geoCache=JSON.parse(localStorage.getItem(K_GEO))||{}; }catch(e){ geoCache={}; }
+  try{ pairs=JSON.parse(localStorage.getItem(K_PAIR))||{}; }catch(e){ pairs={}; }
+  if(!stops.length){
+    try{
+      var old=JSON.parse(localStorage.getItem('reittiapuri_stops_v1'));
+      if(old && old.length){
+        stops=old.map(function(o){
+          return {id:o.id,name:o.name,address:o.address,lat:o.lat,lng:o.lng,label:o.displayName,
+            requestedTime:o.preferredTime||null,promisedTime:null,promiseWindow:set.windowMin,
+            pinned:false,note:'',status:o.status||'pending',createdAt:Date.now(),doneAt:o.doneAt||null};
+        });
+        saveStops();
+      }
+    }catch(e){}
+  }
+  // Siivotaan aiemmin tallennetut ylipitkät osoitteet
+  var fixed=false;
+  stops.forEach(function(s){
+    var sh=shortAddr(s.address);
+    if(sh && sh!==s.address){ s.address=sh; fixed=true; }
+  });
+  if(fixed) saveStops();
+  var today=new Date(); today.setHours(0,0,0,0);
+  var before=stops.length;
+  stops=stops.filter(function(s){
+    if(s.status==='pending') return true;
+    return (s.doneAt||s.createdAt||0) >= today.getTime();
+  });
+  if(stops.length!==before) saveStops();
+}
+function saveStops(){ try{ localStorage.setItem(K_STOPS,JSON.stringify(stops)); }catch(e){} }
+function saveSet(){ try{ localStorage.setItem(K_SET,JSON.stringify(set)); }catch(e){} }
+function saveGeo(){ try{ localStorage.setItem(K_GEO,JSON.stringify(geoCache)); }catch(e){} }
+function savePairs(){
+  try{
+    var ks=Object.keys(pairs);
+    if(ks.length>PAIR_MAX){ var trimmed={}; ks.slice(-PAIR_MAX).forEach(function(k){trimmed[k]=pairs[k];}); pairs=trimmed; }
+    localStorage.setItem(K_PAIR,JSON.stringify(pairs));
+  }catch(e){}
+}
+
+/* ==================== Utils ==================== */
+function $(id){ return document.getElementById(id); }
+function esc(s){ var d=document.createElement('div'); d.textContent=s==null?'':String(s); return d.innerHTML; }
+function uid(){ return 'k'+Date.now().toString(36)+Math.random().toString(36).slice(2,6); }
+function pad2(n){ return String(n).padStart(2,'0'); }
+function hhmm(ms){ var d=new Date(ms); return pad2(d.getHours())+':'+pad2(d.getMinutes()); }
+function minsFmt(sec){
+  if(sec==null) return '–';
+  var m=Math.round(sec/60);
+  if(m<60) return m+' min';
+  return Math.floor(m/60)+' h '+pad2(m%60)+' min';
+}
+function kmFmt(m){ return m==null?'':((m/1000).toFixed(m<10000?1:0).replace('.',',')+' km'); }
+function toMs(t,base){
+  if(!t) return null;
+  var p=String(t).split(':'), d=new Date(base);
+  d.setHours(parseInt(p[0],10),parseInt(p[1],10),0,0);
+  if(d.getTime() < base-6*3600000) d.setDate(d.getDate()+1);
+  return d.getTime();
+}
+function ceil5(ms){ var d=new Date(ms); d.setSeconds(0,0); var m=d.getMinutes(); d.setMinutes(m+((5-m%5)%5)); return d.getTime(); }
+function serviceMs(){ return Math.max(0,set.serviceMin)*60000; }
+/* Paljonko yksi myöhästymisminuutti "maksaa" ajominuutteina.
+   Joustava = kilometrit ratkaisevat, tarkka = luvatut ajat ratkaisevat. */
+function lateW(){ return set.lateMode==='strict'?4:(set.lateMode==='normal'?1:0.25); }
+function stopLateW(st){ return st.strict?10:lateW(); }
+
+function toast(msg,kind,actionLabel,action){
+  var t=$('toast');
+  t.className='toast'+(kind?(' '+kind):'');
+  t.innerHTML='<span>'+esc(msg)+'</span>';
+  if(actionLabel){
+    var b=document.createElement('button'); b.textContent=actionLabel;
+    b.onclick=function(){ t.hidden=true; action(); };
+    t.appendChild(b);
+  }
+  t.hidden=false;
+  if(toastT) clearTimeout(toastT);
+  toastT=setTimeout(function(){ t.hidden=true; }, actionLabel?7000:(kind==='err'?5000:2800));
+}
+function copyText(txt){
+  if(navigator.clipboard && window.isSecureContext) return navigator.clipboard.writeText(txt);
+  return new Promise(function(res,rej){
+    var ta=document.createElement('textarea');
+    ta.value=txt; ta.setAttribute('readonly',''); ta.style.position='fixed'; ta.style.top='-1000px';
+    document.body.appendChild(ta); ta.select(); ta.setSelectionRange(0,ta.value.length);
+    var ok=false; try{ ok=document.execCommand('copy'); }catch(e){}
+    document.body.removeChild(ta); ok?res():rej(new Error('no clipboard'));
+  });
+}
+function copyAndTell(txt,label){
+  copyText(txt).then(function(){ toast((label||'Kopioitu')+': '+txt,'good'); })
+  .catch(function(){ toast('Kopiointi ei onnistunut — pidä tekstiä pohjassa: '+txt,'err'); });
+}
+function snapshot(){ undoSnap=JSON.stringify(stops); }
+function undo(){ if(!undoSnap) return; try{ stops=JSON.parse(undoSnap); }catch(e){ return; } undoSnap=null; saveStops(); refresh(); }
+
+/* ==================== Puhelimesta toiseen ==================== */
+function b64u(str){
+  var bytes=new TextEncoder().encode(str), bin='';
+  for(var i=0;i<bytes.length;i++) bin+=String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+}
+function unb64u(str){
+  var t=str.replace(/-/g,'+').replace(/_/g,'/');
+  while(t.length%4) t+='=';
+  var bin=atob(t), arr=new Uint8Array(bin.length);
+  for(var i=0;i<bin.length;i++) arr[i]=bin.charCodeAt(i);
+  return new TextDecoder().decode(arr);
+}
+function clean(v){ return String(v==null?'':v).replace(/[\t\n\r]+/g,' ').trim(); }
+function encodeRoute(list){
+  return b64u(list.map(function(s){
+    return [clean(s.name),clean(s.address),s.lat.toFixed(5),s.lng.toFixed(5),
+            s.promisedTime||'',s.promiseWindow||0].join('\t');
+  }).join('\n'));
+}
+function decodeRoute(code){
+  return unb64u(code).split('\n').filter(Boolean).map(function(line){
+    var f=line.split('\t');
+    return {name:f[0]||'Kohde',address:f[1]||'',lat:parseFloat(f[2]),lng:parseFloat(f[3]),
+            promisedTime:f[4]||null,promiseWindow:parseInt(f[5],10)||0};
+  }).filter(function(x){ return isFinite(x.lat)&&isFinite(x.lng); });
+}
+function appBase(){
+  if(location.protocol==='file:') return null;
+  return location.origin+location.pathname.replace(/[^/]*$/,'')+'index.html';
+}
+function stopLink(s){ var b=appBase(); return b?(b+'#go='+encodeRoute([s])):null; }
+function routeLink(list){ var b=appBase(); return b?(b+'#r='+encodeRoute(list)):null; }
+function wazeApp(s){ return 'waze://?ll='+s.lat+','+s.lng+'&navigate=yes'; }
+function wazeWeb(s){ return 'https://waze.com/ul?ll='+s.lat+','+s.lng+'&navigate=yes'; }
+function gmapsOne(s){ return 'https://www.google.com/maps/dir/?api=1&destination='+s.lat+','+s.lng+'&travelmode=driving'; }
+function appleOne(s){ return 'http://maps.apple.com/?daddr='+s.lat+','+s.lng+'&dirflg=d'; }
+function shareLink(title,url){
+  if(!url){
+    toast('Jakaminen vaatii, että sovellus on avattu https-osoitteesta','err');
+    return;
+  }
+  if(navigator.share){
+    try{ navigator.share({title:title,url:url}).catch(function(){}); return; }catch(e){}
+  }
+  copyText(url).then(function(){
+    toast('Linkki kopioitu — liitä esim. iMessageen ja lähetä toiseen puhelimeen','good');
+  }).catch(function(){ toast('Linkkiä ei saatu kopioitua','err'); });
+}
+
+/* ==================== Geometry / legs ==================== */
+function hav(a,b){
+  var R=6371000, r=Math.PI/180;
+  var dLat=(b.lat-a.lat)*r, dLng=(b.lng-a.lng)*r;
+  var s=Math.sin(dLat/2)*Math.sin(dLat/2)+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dLng/2)*Math.sin(dLng/2);
+  return 2*R*Math.atan2(Math.sqrt(s),Math.sqrt(1-s));
+}
+function pk(p){ return p.lat.toFixed(4)+','+p.lng.toFixed(4); }
+function leg(a,b){
+  if(!a||!b) return {sec:0,m:0,est:true};
+  var k=pk(a)+'>'+pk(b), v=pairs[k];
+  if(v) return {sec:v[0],m:v[1],est:false};
+  var m=hav(a,b)*ROAD_F;
+  var sec=m/((Math.max(10,set.speed)*1000)/3600)+45;
+  return {sec:Math.round(sec),m:Math.round(m),est:true};
+}
+
+/* ==================== Start point & time ==================== */
+function startPoint(){
+  if(set.startMode==='manual' && set.startLat!=null) return {lat:set.startLat,lng:set.startLng};
+  return gps;
+}
+function startMs(){
+  var now=Date.now();
+  if(set.whenMode==='time' && set.startTime){
+    var t=toMs(set.startTime,now);
+    return t>now?t:now;
+  }
+  return now;
+}
+function pendingStops(){ return stops.filter(function(s){ return s.status==='pending'; }); }
+function doneStops(){ return stops.filter(function(s){ return s.status==='done'; }); }
+
+/* ==================== Scheduling engine ==================== */
+function schedule(list){
+  var t0=startMs(), t=t0, prev=startPoint();
+  var rows=[], totalSec=0, totalM=0, est=false;
+  for(var i=0;i<list.length;i++){
+    var s=list[i];
+    var lg=prev?leg(prev,s):{sec:0,m:0,est:true};
+    if(lg.est) est=true;
+    var arrive=t+lg.sec*1000, wait=0;
+    if(s.promisedTime){
+      var w=toMs(s.promisedTime,t0)-EARLY_MS;
+      if(arrive<w) wait=w-arrive;
+    }
+    var at=arrive+wait, late=0;
+    if(s.promisedTime){
+      var end=toMs(s.promisedTime,t0)+(s.promiseWindow||0)*60000;
+      late=Math.round((at-end)/60000);
+    }
+    rows.push({stop:s,at:at,wait:wait,legSec:lg.sec,legM:lg.m,late:late,est:lg.est});
+    totalSec+=lg.sec; totalM+=lg.m;
+    t=at+serviceMs(); prev=s;
+  }
+  return {rows:rows,end:t,t0:t0,totalSec:totalSec,totalM:totalM,est:est};
+}
+function lateMap(sch){
+  var m={};
+  sch.rows.forEach(function(r){ if(r.stop.promisedTime) m[r.stop.id]=r.late; });
+  return m;
+}
+function routeCost(sch){
+  var c=sch.totalSec;
+  sch.rows.forEach(function(r){
+    if(r.stop.promisedTime && r.late>0) c+=r.late*60*stopLateW(r.stop);
+    c+=r.wait/1000*0.25;
+  });
+  return c;
+}
+
+/* ==================== Matrix (OSRM) ==================== */
+function ensureMatrix(force){
+  var sp=startPoint(), list=pendingStops();
+  var pts=(sp?[sp]:[]).concat(list.map(function(s){ return {lat:s.lat,lng:s.lng}; }));
+  if(pts.length<2) return Promise.resolve();
+  var sig=pts.map(pk).join('|');
+  if(!force && sig===matrixSig && Date.now()-matrixAt<4*60000) return Promise.resolve();
+  var url='https://router.project-osrm.org/table/v1/driving/'+
+    pts.map(function(p){ return p.lng+','+p.lat; }).join(';')+'?annotations=duration,distance';
+  return fetch(url).then(function(r){ if(!r.ok) throw new Error('http'); return r.json(); })
+  .then(function(d){
+    if(d.code!=='Ok'||!d.durations) throw new Error('bad');
+    for(var i=0;i<pts.length;i++)for(var j=0;j<pts.length;j++){
+      if(i===j) continue;
+      var sec=d.durations[i][j];
+      if(sec==null) continue;
+      var m=(d.distances&&d.distances[i]&&d.distances[i][j]!=null)?d.distances[i][j]:hav(pts[i],pts[j])*ROAD_F;
+      pairs[pk(pts[i])+'>'+pk(pts[j])]=[Math.round(sec),Math.round(m)];
+    }
+    matrixSig=sig; matrixAt=Date.now(); netOk=true; netWarned=false; savePairs();
+  }).catch(function(){
+    netOk=false;
+    if(!netWarned){ netWarned=true; toast('Reittipalvelin ei vastaa — ajat ovat nyt arvioita','err'); }
+  });
+}
+function withMatrix(pt){
+  // varmistaa että ehdokaspisteen etäisyydet ovat mukana matriisissa
+  var sp=startPoint(), list=pendingStops();
+  var pts=(sp?[sp]:[]).concat(list.map(function(s){ return {lat:s.lat,lng:s.lng}; })).concat([pt]);
+  if(pts.length<2) return Promise.resolve();
+  var url='https://router.project-osrm.org/table/v1/driving/'+
+    pts.map(function(p){ return p.lng+','+p.lat; }).join(';')+'?annotations=duration,distance';
+  return fetch(url).then(function(r){ if(!r.ok) throw new Error('http'); return r.json(); })
+  .then(function(d){
+    if(d.code!=='Ok'||!d.durations) throw new Error('bad');
+    for(var i=0;i<pts.length;i++)for(var j=0;j<pts.length;j++){
+      if(i===j) continue;
+      var sec=d.durations[i][j]; if(sec==null) continue;
+      var m=(d.distances&&d.distances[i]&&d.distances[i][j]!=null)?d.distances[i][j]:hav(pts[i],pts[j])*ROAD_F;
+      pairs[pk(pts[i])+'>'+pk(pts[j])]=[Math.round(sec),Math.round(m)];
+    }
+    netOk=true; savePairs();
+  }).catch(function(){ netOk=false; });
+}
+
+/* ==================== Insertion analysis ==================== */
+function insertionOptions(cand,excludeId){
+  var base=pendingStops().filter(function(s){ return !excludeId||s.id!==excludeId; });
+  var baseSch=schedule(base), baseLate=lateMap(baseSch);
+  var reqMs=cand.requestedTime?toMs(cand.requestedTime,baseSch.t0):null;
+  var opts=[];
+  for(var pos=0;pos<=base.length;pos++){
+    var trial=base.slice(0,pos).concat([cand],base.slice(pos));
+    var sch=schedule(trial), row=sch.rows[pos];
+    var slips=[], hard=0, lateCost=0;
+    for(var i=0;i<sch.rows.length;i++){
+      var r=sch.rows[i];
+      if(r.stop===cand||!r.stop.promisedTime) continue;
+      var was=baseLate[r.stop.id]||0;
+      if(r.late>0 && r.late>was+2){
+        slips.push({name:r.stop.name,min:r.late,strict:!!r.stop.strict});
+        lateCost+=(r.late-Math.max(0,was))*60*stopLateW(r.stop);
+        if(r.stop.strict && r.late>LATE_TOL) hard++;
+      }
+    }
+    var addedDrive=sch.totalSec-baseSch.totalSec;
+    var endDelay=Math.round((sch.end-baseSch.end)/60000);
+    var score=addedDrive+lateCost+hard*1000000;
+    if(reqMs!=null) score+=Math.abs(row.at-reqMs)/1000*0.9;
+    opts.push({pos:pos,at:row.at,addedDrive:addedDrive,endDelay:endDelay,slips:slips,hard:hard,
+               score:score,sch:sch,prev:base[pos-1]||null,next:base[pos]||null});
+  }
+  // Vain "ei jousta" -merkityn ajan rikkominen sulkee vaihtoehdon pois.
+  // Tavallinen myöhästyminen on pelkkä hinta, joka näytetään sinulle.
+  var feasible=opts.filter(function(o){ return o.hard===0; });
+  var pool=(feasible.length?feasible:opts).slice().sort(function(a,b){ return a.score-b.score; });
+  var best=pool[0]; if(best) best.isBest=true;
+  // Valitaan enintään 4 vaihtoehtoa, jotka ovat AIDOSTI eri aikoja:
+  // ensin paras, sitten seuraavaksi paras joka on riittävän kaukana ajallisesti.
+  var picks=[], gaps=[20,8,0];
+  for(var g=0; g<gaps.length && picks.length<3; g++){
+    var gap=gaps[g]*60000;
+    for(var i=0;i<pool.length && picks.length<4;i++){
+      var o=pool[i];
+      if(picks.indexOf(o)>=0) continue;
+      var far=true;
+      for(var j=0;j<picks.length;j++) if(Math.abs(picks[j].at-o.at)<gap) far=false;
+      if(far) picks.push(o);
+    }
+  }
+  if(best) best.flag=(reqMs!=null?'lähinnä toivetta':'paras');
+  picks.forEach(function(o){
+    if(reqMs!=null) o.reqDiff=Math.round((o.at-reqMs)/60000);
+  });
+  picks.sort(function(a,b){ return a.at-b.at; });
+  var cheapest=opts.slice().sort(function(a,b){ return a.addedDrive-b.addedDrive; })[0];
+  picks.forEach(function(o){ o.saves=Math.round((o.addedDrive-cheapest.addedDrive)/60); });
+  return {picks:picks,all:opts,base:base,best:best||opts[0],
+          baseSch:baseSch,feasibleCount:feasible.length};
+}
+function quoteFor(atMs){
+  var start=ceil5(atMs+set.bufferMin*60000);
+  var end=start+set.windowMin*60000;
+  return {startMs:start,endMs:end,hhmm:hhmm(start),
+          text:set.windowMin>0?(hhmm(start)+'–'+hhmm(end)):hhmm(start)};
+}
+function etaMsg(stop,row){
+  var away=row?Math.max(0,Math.round((row.at-Date.now())/60000)):0;
+  return 'Oon sulla noin '+away+' min päästä (n. klo '+(row?hhmm(row.at):'')+')';
+}
+function msg(stop,atText,minsAway){
+  return set.tpl.replace(/\{aika\}/g,atText||'').replace(/\{nimi\}/g,stop.name||'')
+    .replace(/\{osoite\}/g,stop.address||'').replace(/\{min\}/g,minsAway==null?'':String(minsAway));
+}
+
+/* ==================== Optimizer ==================== */
+function optimizeOrder(){
+  var list=pendingStops().slice();
+  if(list.length<3) return null;
+  var pinnedIdx={};
+  list.forEach(function(s,i){ if(s.pinned) pinnedIdx[s.id]=i; });
+  function ok(arr){
+    for(var i=0;i<arr.length;i++) if(arr[i].pinned && pinnedIdx[arr[i].id]!==i) return false;
+    return true;
+  }
+  var best=list.slice(), bestCost=routeCost(schedule(best));
+  var startCost=bestCost, improved=true, guard=0;
+  while(improved && guard<40){
+    improved=false; guard++;
+    for(var i=0;i<best.length;i++){
+      for(var j=0;j<=best.length;j++){
+        if(j===i||j===i+1) continue;
+        var a=best.slice(); var it=a.splice(i,1)[0];
+        a.splice(j>i?j-1:j,0,it);
+        if(!ok(a)) continue;
+        var c=routeCost(schedule(a));
+        if(c<bestCost-2){ best=a; bestCost=c; improved=true; }
+      }
+    }
+    for(var p=0;p<best.length-1;p++){
+      for(var q=p+1;q<best.length;q++){
+        var b=best.slice(0,p).concat(best.slice(p,q+1).reverse(),best.slice(q+1));
+        if(!ok(b)) continue;
+        var c2=routeCost(schedule(b));
+        if(c2<bestCost-2){ best=b; bestCost=c2; improved=true; }
+      }
+    }
+  }
+  return {list:best,saved:Math.round((startCost-bestCost)/60)};
+}
+
+/* ==================== Geocoding ==================== */
+/* Nominatim palauttaa "Raappapolku 12-2, 01620, Martinlaakso, Myyrmäen suuralue,
+   Vantaa, Helsingin seutukunta, Uusimaa, Manner-Suomi, Suomi". Karsitaan se
+   muotoon "Raappapolku 12-2, 01620 Vantaa". */
+var NOISE=/^(suomi|finland|manner-suomi|.+ seutukunta|.+ suuralue|.+ maakunta|uusimaa|varsinais-suomi|satakunta|kanta-häme|pirkanmaa|päijät-häme|kymenlaakso|etelä-karjala|etelä-savo|pohjois-savo|pohjois-karjala|keski-suomi|etelä-pohjanmaa|pohjanmaa|keski-pohjanmaa|pohjois-pohjanmaa|kainuu|lappi|ahvenanmaa)$/i;
+function shortAddr(a){
+  var parts=String(a||'').split(',').map(function(x){ return x.trim(); }).filter(Boolean);
+  if(parts.length<2) return String(a||'').trim();
+  var keep=parts.filter(function(p){ return !NOISE.test(p); });
+  if(!keep.length) keep=parts.slice(0,2);
+  var zip=null, rest=[];
+  keep.forEach(function(p){ if(/^\d{5}$/.test(p)) zip=p; else rest.push(p); });
+  var street=rest.length?rest[0]:'';
+  var city=rest.length>1?rest[rest.length-1]:'';
+  var tail=((zip?zip+' ':'')+city).trim();
+  if(street && tail && street!==city) return street+', '+tail;
+  return tail||street||parts[0];
+}
+function fullAddr(a){
+  var t=a.trim();
+  if(set.city){
+    var c=set.city.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+    if(!new RegExp(c,'i').test(t) && t.split(',').length<2) t+=', '+set.city;
+  }
+  return t;
+}
+function photon(q,limit){
+  var sp=startPoint();
+  var url='https://photon.komoot.io/api/?lang=fi&limit='+(limit||5)+'&q='+encodeURIComponent(q);
+  if(sp) url+='&lat='+sp.lat+'&lon='+sp.lng;
+  return fetch(url).then(function(r){ if(!r.ok) throw new Error('http'); return r.json(); })
+  .then(function(d){
+    return (d.features||[]).filter(function(f){
+      return !f.properties.countrycode || f.properties.countrycode==='FI';
+    }).map(function(f){
+      var p=f.properties, c=f.geometry.coordinates;
+      var main=(p.street?(p.street+(p.housenumber?' '+p.housenumber:'')):(p.name||''));
+      if(!main) main=p.name||p.city||'';
+      var sub=[p.postcode,p.city||p.town||p.village||p.county].filter(Boolean).join(' ');
+      return {lat:c[1],lng:c[0],main:main,sub:sub,label:shortAddr(main+(sub?', '+sub:''))};
+    }).filter(function(x){ return x.main; });
+  });
+}
+var nomAt=0;
+function nominatim(q){
+  var wait=Math.max(0,1100-(Date.now()-nomAt));
+  return new Promise(function(r){ setTimeout(r,wait); }).then(function(){
+    nomAt=Date.now();
+    return fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=5&countrycodes=fi&q='+encodeURIComponent(q),
+      {headers:{'Accept-Language':'fi'}});
+  }).then(function(r){ if(!r.ok) throw new Error('http'); return r.json(); })
+  .then(function(d){
+    return d.map(function(x){
+      var a=x.address||{};
+      var street=[a.road||a.pedestrian||a.footway||a.neighbourhood||'',a.house_number||'']
+        .filter(Boolean).join(' ').trim();
+      var city=a.city||a.town||a.village||a.municipality||a.suburb||'';
+      var main=street||(x.display_name.split(',')[0]||'').trim();
+      var sub=[a.postcode,city].filter(Boolean).join(' ');
+      return {lat:parseFloat(x.lat),lng:parseFloat(x.lon),main:main,sub:sub,
+              label:sub?(main+', '+sub):shortAddr(x.display_name)};
+    });
+  });
+}
+function one(q){
+  return photon(q,5).then(function(r){ return r.length?r:nominatim(q); })
+  .catch(function(){ return nominatim(q).catch(function(){ return []; }); });
+}
+/* Kokeillaan järjestyksessä: kaupungin kanssa → kirjoitettuna → ilman viimeistä sanaa
+   (esim. "Varistonkuja helsinki" → "Varistonkuja"). Ensimmäinen osuma voittaa. */
+function geocode(raw){
+  var typed=String(raw||'').trim();
+  var withCity=fullAddr(typed);
+  var key=withCity.toLowerCase();
+  if(geoCache[key]) return Promise.resolve([geoCache[key]]);
+  var tries=[withCity];
+  if(typed!==withCity) tries.push(typed);
+  var words=typed.split(/\s+/);
+  if(words.length>1 && !/\d/.test(words[words.length-1])){
+    var trimmed=words.slice(0,-1).join(' ');
+    tries.push(fullAddr(trimmed));
+    if(set.city) tries.push(trimmed);
+  }
+  var seen={};
+  tries=tries.filter(function(t){
+    var k=t.toLowerCase();
+    if(!t||seen[k]) return false; seen[k]=1; return true;
+  });
+  function step(i){
+    if(i>=tries.length) return Promise.resolve([]);
+    return one(tries[i]).then(function(r){
+      if(r && r.length){ cacheGeo(withCity,r[0]); return r; }
+      return step(i+1);
+    });
+  }
+  return step(0);
+}
+function cacheGeo(q,r){ geoCache[q.trim().toLowerCase()]=r; saveGeo(); }
+
+/* ==================== Location ==================== */
+function askGps(){
+  return new Promise(function(res,rej){
+    if(!navigator.geolocation){ rej(new Error('no geo')); return; }
+    navigator.geolocation.getCurrentPosition(function(p){
+      gps={lat:p.coords.latitude,lng:p.coords.longitude}; res(gps);
+    },function(e){ rej(e); },{enableHighAccuracy:true,timeout:12000,maximumAge:60000});
+  });
+}
+function watchGps(){
+  if(!navigator.geolocation||!navigator.geolocation.watchPosition) return;
+  navigator.geolocation.watchPosition(function(p){
+    var n={lat:p.coords.latitude,lng:p.coords.longitude};
+    var moved=!gps||hav(gps,n)>250;
+    gps=n;
+    if(moved && set.startMode==='gps'){ ensureMatrix(true).then(render); }
+  },function(){},{enableHighAccuracy:true,maximumAge:30000,timeout:20000});
+}
+
+/* ==================== Navigointitila (toinen puhelin) ==================== */
+var navRows=null, navSeen={};
+function loadSeen(){ try{ navSeen=JSON.parse(localStorage.getItem('reitti_navseen'))||{}; }catch(e){ navSeen={}; } }
+function saveSeen(){ try{ localStorage.setItem('reitti_navseen',JSON.stringify(navSeen)); }catch(e){} }
+function autoOpenOn(){ return localStorage.getItem('reitti_autoopen')!=='0'; }
+
+function navSingle(s){
+  $('nmTitle').textContent='Yksi kohde';
+  $('nmSub').textContent=autoOpenOn()?'Waze avautuu itsestään':'Automaattinen avaus pois päältä';
+  $('nmBody').innerHTML=
+    '<div class="nm-hero"><div class="nm-name">'+esc(s.name)+'</div>'+
+    '<div class="nm-addr">'+esc(s.address)+'</div>'+
+    (s.promisedTime?('<div class="nm-time">luvattu '+esc(s.promisedTime)+'</div>'):'')+'</div>'+
+    '<a class="nm-big" href="'+wazeApp(s)+'">Avaa Wazessa</a>'+
+    '<a class="sheet-btn" href="'+gmapsOne(s)+'" target="_blank" rel="noopener">Google Maps</a>'+
+    '<a class="sheet-btn" href="'+appleOne(s)+'">Apple Kartat</a>'+
+    '<div class="nm-note" id="nmToggle">Automaattinen avaus: <b>'+(autoOpenOn()?'päällä':'pois')+'</b> — napauta vaihtaaksesi</div>';
+  if(autoOpenOn()) setTimeout(function(){ location.href=wazeApp(s); },500);
+}
+function navRoute(list){
+  $('nmTitle').textContent='Päivän reitti';
+  $('nmSub').textContent=list.length+' pysähdystä · napauta Waze avataksesi';
+  var rows=list.map(function(s,i){
+    var key=s.lat.toFixed(4)+','+s.lng.toFixed(4);
+    return '<div class="nm-row'+(navSeen[key]?' seen':'')+'" data-nm="'+i+'">'+
+      '<div class="nm-num">'+(i+1)+'</div>'+
+      '<div class="nm-info"><b>'+esc(s.name)+'</b><span>'+esc(s.address)+
+        (s.promisedTime?(' · luvattu '+esc(s.promisedTime)):'')+'</span></div>'+
+      '<a class="nm-go" href="'+wazeApp(s)+'" data-seen="'+key+'">Waze</a></div>';
+  }).join('');
+  var chunks='', size=9;
+  for(var i=0;i<list.length;i+=size){
+    var c=list.slice(i,i+size), dest=c[c.length-1], wps=c.slice(0,-1);
+    var u='https://www.google.com/maps/dir/?api=1&destination='+dest.lat+','+dest.lng+'&travelmode=driving';
+    if(i>0) u+='&origin='+list[i-1].lat+','+list[i-1].lng;
+    if(wps.length) u+='&waypoints='+wps.map(function(x){ return x.lat+','+x.lng; }).join('%7C');
+    chunks+='<a class="sheet-btn" href="'+u+'" target="_blank" rel="noopener">Google Maps: '+
+      (i+1)+'–'+(i+c.length)+'</a>';
+  }
+  $('nmBody').innerHTML=rows+'<div class="nm-note">Waze osaa vain yhden kohteen kerrallaan. Google Maps ottaa 9 kerralla:</div>'+chunks;
+}
+function initNav(hash){
+  var m=hash.match(/^#(go|r)=(.+)$/);
+  if(!m) return false;
+  var rows;
+  try{ rows=decodeRoute(m[2]); }catch(e){ rows=null; }
+  if(!rows||!rows.length){ return false; }
+  loadSeen();
+  navRows=rows;
+  document.querySelector('.app').hidden=true;
+  $('navMode').hidden=false;
+  if(m[1]==='go') navSingle(rows[0]); else navRoute(rows);
+  return true;
+}
+
+/* ==================== Rendering ==================== */
+function tagsFor(r,sch){
+  var t=[];
+  if(r.stop.promisedTime){
+    var w=r.stop.promiseWindow||0;
+    var txt='luvattu '+r.stop.promisedTime+(w?('–'+hhmm(toMs(r.stop.promisedTime,sch.t0)+w*60000)):'');
+    t.push('<span class="tag t-mint">'+esc(txt)+'</span>');
+  } else if(r.stop.requestedTime){
+    t.push('<span class="tag t-amber">toive '+esc(r.stop.requestedTime)+'</span>');
+  }
+  if(r.late>0) t.push('<span class="tag '+((r.stop.strict||r.late>20)?'t-rose':'t-amber')+'">'+
+    r.late+' min myöhässä</span>');
+  if(r.stop.strict) t.push('<span class="tag t-rose">aika ei jousta</span>');
+  if(r.wait>10*60000) t.push('<span class="tag t-sky">odotus '+Math.round(r.wait/60000)+' min</span>');
+  if(r.stop.pinned) t.push('<span class="tag">lukittu</span>');
+  if(r.stop.note) t.push('<span class="tag">'+esc(r.stop.note.slice(0,26))+'</span>');
+  return t.length?'<div class="tags">'+t.join('')+'</div>':'';
+}
+function stopHtml(r,i,sch,done){
+  var serious=r.late>0 && (r.stop.strict||r.late>20);
+  var cls='stop'+(done?' done':'')+(r.stop.promisedTime?' locked':'')+(serious?' late':'');
+  return '<li class="'+cls+'" data-id="'+r.stop.id+'">'+
+    '<div class="rail"><div class="pip">'+(done?'✓':(i+1))+'</div></div>'+
+    '<div class="card" data-open="1">'+
+      '<div class="c-top"><div class="c-name">'+esc(r.stop.name)+'</div>'+
+      '<div class="c-time">'+hhmm(r.at)+'</div></div>'+
+      '<div class="c-addr">'+esc(r.stop.address)+'</div>'+
+      tagsFor(r,sch)+
+      (done?'':'<div class="c-actions">'+
+        '<button class="a-go" data-act="nav">Navigoi</button>'+
+        '<button data-act="copy">Kopioi aika</button>'+
+        '<button class="a-ok" data-act="done">Valmis</button>'+
+      '</div>')+
+    '</div></li>';
+}
+function render(){
+  var list=pendingStops(), sch=schedule(list), sp=startPoint();
+
+  /* strip */
+  var chips=[];
+  if(sp) chips.push('<button class="chip ok" data-chip="loc"><span class="dot"></span>'+
+    (set.startMode==='manual'?'Kiinteä lähtö':'Sijainti')+'</button>');
+  else chips.push('<button class="chip bad" data-chip="loc"><span class="dot"></span>Lähtöpaikka puuttuu</button>');
+  chips.push('<button class="chip" data-chip="when"><span class="dot"></span>Lähtö <b>'+
+    (set.whenMode==='time'&&set.startTime?set.startTime:hhmm(startMs()))+'</b></button>');
+  if(list.length){
+    chips.push('<span class="chip"><b>'+list.length+'</b> jäljellä</span>');
+    chips.push('<span class="chip">Ajoa <b>'+minsFmt(sch.totalSec)+'</b>'+(sch.totalM?' · '+kmFmt(sch.totalM):'')+'</span>');
+    chips.push('<span class="chip">Valmis <b>'+hhmm(sch.end)+'</b></span>');
+  }
+  if(!netOk) chips.push('<span class="chip warn"><span class="dot"></span>Arvioidut ajat</span>');
+  $('strip').innerHTML=chips.join('');
+
+  /* hero */
+  var hw=$('heroWrap');
+  if(list.length){
+    var r=sch.rows[0], away=Math.max(0,Math.round((r.at-Date.now())/60000));
+    hw.innerHTML='<div class="hero">'+
+      '<div class="hero-label">Seuraavaksi</div>'+
+      '<div class="hero-top"><div style="flex:1;min-width:0">'+
+        '<div class="hero-name">'+esc(r.stop.name)+'</div>'+
+        '<div class="hero-addr">'+esc(r.stop.address)+'</div>'+
+      '</div><div><div class="hero-eta">'+hhmm(r.at)+'</div>'+
+      '<div class="hero-sub">'+minsFmt(r.legSec)+' ajoa'+(r.legM?' · '+kmFmt(r.legM):'')+'</div></div></div>'+
+      tagsFor(r,sch)+
+      '<div class="hero-actions">'+
+        '<button class="btn btn-amber" data-hero="nav">Navigoi</button>'+
+        '<button class="btn btn-quiet" data-hero="eta">Kopioi «'+away+' min»</button>'+
+        '<button class="btn btn-quiet" data-hero="done" style="flex:0 0 62px">✓</button>'+
+      '</div></div>';
+  } else hw.innerHTML='';
+
+  /* gaps */
+  var gaps=[];
+  sch.rows.forEach(function(r){
+    if(r.wait>12*60000) gaps.push(hhmm(r.at-r.wait)+'–'+hhmm(r.at)+' ('+Math.round(r.wait/60000)+' min)');
+  });
+  var gb=$('gapsBox');
+  gb.hidden=!gaps.length;
+  if(gaps.length) gb.innerHTML='Vapaata aikaa: <b>'+gaps.slice(0,3).join('</b>, <b>')+'</b> — tähän mahtuisi vielä keikka lähistöltä.';
+
+  /* list */
+  $('routeList').innerHTML=sch.rows.map(function(r,i){ return stopHtml(r,i,sch,false); }).join('');
+  $('emptyBox').hidden=list.length>0;
+  $('routeHead').hidden=!list.length;
+  $('routeHeadRight').textContent=list.length?(sch.est?'ajat arvioita':''):'';
+  $('tools').hidden=!list.length&&!doneStops().length;
+  $('doneCount').textContent=doneStops().length;
+}
+function refresh(){ render(); ensureMatrix(true).then(render); }
+
+/* ==================== Slot picker ==================== */
+function ribbonHtml(o,cand){
+  var rows=o.sch.rows, t0=o.sch.t0, span=Math.max(1,o.sch.end-t0);
+  var out='<div class="ribbon"><div class="ribbon-track"></div>';
+  rows.forEach(function(r,i){
+    var x=Math.min(97,Math.max(3,((r.at-t0)/span)*100));
+    var isNew=r.stop===cand;
+    out+='<i class="'+(isNew?'new':(r.stop.promisedTime?'locked':''))+'" style="left:'+x.toFixed(1)+'%"></i>';
+    if(isNew||i===0||i===rows.length-1)
+      out+='<span style="left:'+x.toFixed(1)+'%">'+hhmm(r.at)+'</span>';
+  });
+  return out+'</div>';
+}
+function posText(o,total){
+  if(o.pos===0) return o.next?('Heti ensimmäisenä, ennen kuin '+o.next.name):'Ainoa pysähdys';
+  if(o.pos===total) return 'Viimeisenä, '+o.prev.name+':n jälkeen';
+  return o.prev.name+' → tähän → '+o.next.name;
+}
+function openSlots(cand,mode){
+  var res=insertionOptions(cand, mode==='move'?cand.id:null);
+  slotCtx={cand:cand,mode:mode,res:res,prevPromise:cand.promisedTime};
+  if(mode==='move') cand.promisedTime=null;
+  $('slotTitle').textContent=mode==='move'?('Uusi aika: '+cand.name):('Milloin ehdit — '+cand.name);
+  var subs=[esc(cand.address)];
+  if(cand.requestedTime) subs.push('toive klo '+cand.requestedTime);
+  if(!res.feasibleCount) subs.push('⚠︎ Kaikki paikat myöhästyttävät jotakuta, jonka aika ei jousta');
+  $('slotSub').innerHTML=subs.join(' · ');
+
+  var html=res.picks.map(function(o,idx){
+    var q=quoteFor(o.at);
+    var cost=(o.addedDrive<=30?'ei kiertotietä':('+'+Math.round(o.addedDrive/60)+' min kiertotietä'));
+    cost+=' · päivä venyy '+(o.endDelay<=0?'0':o.endDelay)+' min';
+    if(o.saves>0) cost+=' · '+o.saves+' min pidempi ajo kuin lyhin';
+    var warn='', slips=o.slips||[];
+    var hard=slips.some(function(b){ return b.strict; });
+    if(slips.length){
+      var txt=slips.map(function(b){
+        return esc(b.name)+' '+b.min+' min'+(b.strict?' (ei jousta!)':''); }).join(', ');
+      warn='<div class="'+(hard?'slot-warn':'slot-soft')+'">Myöhästyy: '+txt+'</div>';
+    } else if(o.reqDiff!=null){
+      warn='<div class="slot-ok">'+(Math.abs(o.reqDiff)<=10?'Osuu toiveeseen':
+        (o.reqDiff>0?(o.reqDiff+' min toivetta myöhemmin'):(-o.reqDiff+' min toivetta aiemmin')))+'</div>';
+    } else if(o.isBest){
+      warn='<div class="slot-ok">Ei myöhästytä ketään</div>';
+    }
+    return '<button class="slot'+(o.isBest?' best':'')+(hard?' warnrow':'')+'" data-slot="'+o.pos+'">'+
+      (o.flag?'<span class="slot-flag">'+esc(o.flag)+'</span>':'')+
+      '<div class="slot-main"><div class="slot-time">'+q.text+'</div>'+
+      '<div class="slot-meta"><div class="slot-pos">'+esc(posText(o,res.base.length))+'</div>'+
+      '<div class="slot-cost">'+cost+'</div>'+warn+'</div></div>'+
+      ribbonHtml(o,cand)+'</button>';
+  }).join('');
+  html+='<button class="sheet-btn" data-slot="free">Lisää ilman lupausta (paras paikka)</button>';
+  $('slotList').innerHTML=html;
+  $('slotSheet').hidden=false;
+}
+function commitSlot(val){
+  var cand=slotCtx.cand, res=slotCtx.res, mode=slotCtx.mode;
+  snapshot();
+  var pos, q=null;
+  if(val==='free'){
+    pos=res.best?res.best.pos:res.base.length;
+    cand.promisedTime=null;
+  } else {
+    pos=parseInt(val,10);
+    var o=null;
+    for(var i=0;i<res.all.length;i++) if(res.all[i].pos===pos) o=res.all[i];
+    q=quoteFor(o.at);
+    cand.promisedTime=q.hhmm;
+    cand.promiseWindow=set.windowMin;
+  }
+  var others=stops.filter(function(s){ return s.status!=='pending'; });
+  var list=res.base.slice();
+  list.splice(pos,0,cand);
+  stops=list.concat(others);
+  saveStops();
+  slotCtx=null;
+  $('slotSheet').hidden=true;
+  $('addForm').reset(); $('suggBox').hidden=true;
+  render();
+  withMatrix({lat:cand.lat,lng:cand.lng}).then(function(){ ensureMatrix(true).then(render); });
+  if(q){
+    var text=msg(cand,q.text,null);
+    copyText(text).then(function(){ toast('Vastaus kopioitu: '+text,'good','Kumoa',undo); })
+    .catch(function(){ toast('Lisätty klo '+q.text,'good','Kumoa',undo); });
+  } else {
+    toast(mode==='move'?'Siirretty':'Lisätty reittiin','good','Kumoa',undo);
+  }
+}
+
+function closeSheet(id){
+  if(id==='slotSheet' && slotCtx){
+    if(slotCtx.mode==='move') slotCtx.cand.promisedTime=slotCtx.prevPromise||null;
+    slotCtx=null; saveStops(); render();
+  }
+  var el=$(id); if(el) el.hidden=true;
+}
+
+/* ==================== Add flow ==================== */
+function buildStop(name,addr,geo,reqTime){
+  return {id:uid(),name:name||geo.main,address:shortAddr(geo.label||addr),lat:geo.lat,lng:geo.lng,
+    requestedTime:reqTime||null,promisedTime:null,promiseWindow:set.windowMin,
+    pinned:false,note:'',status:'pending',createdAt:Date.now(),doneAt:null};
+}
+function submitAdd(e){
+  e.preventDefault();
+  var name=$('inName').value.trim(), addr=$('inAddr').value.trim(), t=$('inTime').value||null;
+  if(!name||!addr) return;
+  $('addErr').hidden=true;
+  var btn=$('btnAsk'); btn.disabled=true; btn.textContent='Haetaan…';
+  geocode(addr).then(function(res){
+    if(!res.length){
+      var e=new Error('Osoitetta ei löytynyt. Kokeile lisätä tai poistaa kaupunki.');
+      e.notFound=true; throw e;
+    }
+    var cand=buildStop(name,addr,res[0],t);
+    return withMatrix({lat:cand.lat,lng:cand.lng}).then(function(){
+      openSlots(cand,'new');
+    });
+  }).catch(function(err){
+    if(err && err.notFound) $('addErr').textContent=err.message;
+    else $('addErr').textContent='Jokin meni vikaan: '+((err&&err.message)||err);
+    $('addErr').hidden=false;
+  }).then(function(){ btn.disabled=false; btn.textContent='Katso ajat'; });
+}
+
+/* ==================== Suggestions ==================== */
+function showSugg(items){
+  var box=$('suggBox');
+  if(!items.length){ box.hidden=true; return; }
+  box.innerHTML=items.map(function(it,i){
+    return '<button type="button" data-sg="'+i+'"><div class="s-main">'+esc(it.main)+'</div>'+
+      (it.sub?'<div class="s-sub">'+esc(it.sub)+'</div>':'')+'</button>';
+  }).join('');
+  box._items=items; box.hidden=false;
+}
+function onAddrInput(){
+  var v=$('inAddr').value.trim();
+  if(suggT) clearTimeout(suggT);
+  if(v.length<4){ $('suggBox').hidden=true; return; }
+  suggT=setTimeout(function(){
+    photon(fullAddr(v),5).then(showSugg).catch(function(){});
+  },550);
+}
+
+/* ==================== Bulk ==================== */
+function parseBulk(text){
+  return text.split(/\r?\n/).map(function(l){ return l.trim(); }).filter(Boolean).map(function(line){
+    var time=null;
+    var m=line.match(/(?:^|[\s,;])(?:klo\s*)?([01]?\d|2[0-3])[.:]([0-5]\d)(?![\d])/i);
+    if(m){ time=pad2(parseInt(m[1],10))+':'+m[2]; line=line.replace(m[0],' '); }
+    else{
+      var m2=line.match(/(?:^|\s)klo\s*([01]?\d|2[0-3])(?![\d.:])/i);
+      if(m2){ time=pad2(parseInt(m2[1],10))+':00'; line=line.replace(m2[0],' '); }
+    }
+    line=line.replace(/\s{2,}/g,' ').replace(/[,;\-–\s]+$/,'').replace(/^[,;\-–\s]+/,'').trim();
+    var parts=line.split(/\s*[,;]\s*|\s+[-–]\s+/).filter(Boolean);
+    var name='',addr=line;
+    if(parts.length>=2){ name=parts[0]; addr=parts.slice(1).join(', '); }
+    return {name:name,address:addr,time:time};
+  }).filter(function(x){ return x.address; });
+}
+function runBulk(){
+  if(bulkBusy) return;
+  var rows=parseBulk($('bulkText').value);
+  if(!rows.length){ toast('Ei tunnistettuja rivejä','err'); return; }
+  bulkBusy=true;
+  var prog=$('bulkProg'), bar=prog.firstElementChild, st=$('bulkStatus');
+  prog.hidden=false; st.hidden=false;
+  var added=0, failed=[];
+  snapshot();
+  function step(i){
+    if(i>=rows.length){
+      bulkBusy=false; prog.hidden=true;
+      st.textContent=added+' lisätty'+(failed.length?(', ei löytynyt: '+failed.join(', ')):'');
+      saveStops();
+      ensureMatrix(true).then(function(){
+        var r=optimizeOrder();
+        if(r){ var others=stops.filter(function(s){return s.status!=='pending';}); stops=r.list.concat(others); saveStops(); }
+        render();
+      });
+      if(added) toast(added+' kuljetusta lisätty','good','Kumoa',undo);
+      return;
+    }
+    bar.style.width=Math.round(i/rows.length*100)+'%';
+    st.textContent='Haetaan '+(i+1)+'/'+rows.length+': '+rows[i].address;
+    geocode(rows[i].address).then(function(res){
+      if(res.length){
+        var s=buildStop(rows[i].name||res[0].main,rows[i].address,res[0],rows[i].time);
+        var opts=insertionOptions(s), best=opts.best||{pos:opts.base.length};
+        var others=stops.filter(function(x){ return x.status!=='pending'; });
+        var list=opts.base.slice(); list.splice(best.pos,0,s);
+        stops=list.concat(others);
+        added++;
+      } else failed.push(rows[i].address);
+    }).catch(function(){ failed.push(rows[i].address); })
+    .then(function(){ setTimeout(function(){ step(i+1); },320); });
+  }
+  step(0);
+}
+
+/* ==================== Stop sheet ==================== */
+function findStop(id){ for(var i=0;i<stops.length;i++) if(stops[i].id===id) return stops[i]; return null; }
+function openStop(id){
+  var s=findStop(id); if(!s) return;
+  var sch=schedule(pendingStops()), row=null;
+  sch.rows.forEach(function(r){ if(r.stop.id===id) row=r; });
+  var at=row?hhmm(row.at):'--:--';
+  var away=row?Math.max(0,Math.round((row.at-Date.now())/60000)):0;
+  if(s.status!=='pending'){
+    $('stopTitle').textContent=s.name;
+    $('stopSub').innerHTML=esc(s.address)+' · hoidettu '+(s.doneAt?hhmm(s.doneAt):'');
+    $('stopBody').innerHTML=
+      '<button class="sheet-btn" data-sa="reopen">Palauta reitille</button>'+
+      '<button class="sheet-btn danger" data-sa="cancel">Poista kokonaan</button>';
+    $('stopBody').dataset.id=id;
+    $('stopSheet').hidden=false;
+    return;
+  }
+  $('stopTitle').textContent=s.name;
+  $('stopSub').innerHTML=esc(s.address)+' · arvio <b class="mono">'+at+'</b>'+
+    (s.promisedTime?(' · luvattu '+s.promisedTime):'');
+  var b=[];
+  b.push('<div class="btn-row" style="margin-bottom:8px">'+
+    '<a class="sheet-btn" style="margin:0" href="https://waze.com/ul?ll='+s.lat+','+s.lng+'&navigate=yes" target="_blank" rel="noopener">Waze</a>'+
+    '<a class="sheet-btn" style="margin:0" href="https://www.google.com/maps/dir/?api=1&destination='+s.lat+','+s.lng+'&travelmode=driving" target="_blank" rel="noopener">Maps</a>'+
+    '<a class="sheet-btn" style="margin:0" href="http://maps.apple.com/?daddr='+s.lat+','+s.lng+'&dirflg=d" target="_blank" rel="noopener">Apple</a>'+
+    '</div>');
+  b.push('<button class="sheet-btn" data-sa="send">Lähetä toiseen puhelimeen (AirDrop)</button>');
+  b.push('<button class="sheet-btn" data-sa="copytime">Kopioi aika-viesti</button>');
+  b.push('<button class="sheet-btn" data-sa="copyeta">Kopioi «olen '+away+' min päästä»</button>');
+  b.push('<button class="sheet-btn" data-sa="requote">'+(s.promisedTime?'Vaihda luvattu aika':'Lupaa aika asiakkaalle')+'</button>');
+  b.push('<button class="sheet-btn" data-sa="first">Siirrä seuraavaksi</button>');
+  b.push('<div class="btn-row" style="margin-bottom:8px">'+
+    '<button class="sheet-btn" style="margin:0" data-sa="up">↑ Ylös</button>'+
+    '<button class="sheet-btn" style="margin:0" data-sa="down">↓ Alas</button>'+
+    '<button class="sheet-btn" style="margin:0" data-sa="pin">'+(s.pinned?'Vapauta':'Lukitse')+'</button></div>');
+  b.push('<button class="sheet-btn" data-sa="strict">'+
+    (s.strict?'Salli myöhästyminen tässä':'Merkitse: tämä aika ei jousta')+'</button>');
+  b.push('<button class="sheet-btn" data-sa="note">Lisää muistiinpano</button>');
+  b.push('<button class="sheet-btn" data-sa="done">Merkitse valmiiksi</button>');
+  b.push('<button class="sheet-btn danger" data-sa="cancel">Poista reitiltä</button>');
+  $('stopBody').innerHTML=b.join('');
+  $('stopBody').dataset.id=id;
+  $('stopSheet').hidden=false;
+}
+function moveStop(id,dir){
+  var list=pendingStops(), i=-1;
+  list.forEach(function(s,k){ if(s.id===id) i=k; });
+  var j=i+dir;
+  if(i<0||j<0||j>=list.length) return;
+  snapshot();
+  var t=list[i]; list[i]=list[j]; list[j]=t;
+  stops=list.concat(stops.filter(function(s){ return s.status!=='pending'; }));
+  saveStops(); render();
+}
+function toFirst(id){
+  var list=pendingStops(), s=findStop(id); if(!s) return;
+  snapshot();
+  list=list.filter(function(x){ return x.id!==id; });
+  list.unshift(s);
+  stops=list.concat(stops.filter(function(x){ return x.status!=='pending'; }));
+  saveStops(); render();
+}
+function setDone(id){
+  var s=findStop(id); if(!s) return;
+  snapshot();
+  s.status='done'; s.doneAt=Date.now();
+  saveStops(); render(); ensureMatrix(true).then(render);
+  toast(s.name+' merkitty valmiiksi','good','Kumoa',undo);
+}
+function removeStop(id){
+  var s=findStop(id); if(!s) return;
+  snapshot();
+  stops=stops.filter(function(x){ return x.id!==id; });
+  saveStops(); render(); ensureMatrix(true).then(render);
+  toast(s.name+' poistettu','',"Kumoa",undo);
+}
+
+/* ==================== Export ==================== */
+function exportSheet(){
+  var list=pendingStops();
+  if(!list.length){ toast('Ei pysähdyksiä','err'); return; }
+  var sp=startPoint(), out=[], chunkSize=9;
+  for(var i=0;i<list.length;i+=chunkSize){
+    var chunk=list.slice(i,i+chunkSize);
+    var origin=i===0?sp:list[i-1];
+    var dest=chunk[chunk.length-1];
+    var wps=chunk.slice(0,-1);
+    var url='https://www.google.com/maps/dir/?api=1';
+    if(origin) url+='&origin='+origin.lat+','+origin.lng;
+    url+='&destination='+dest.lat+','+dest.lng+'&travelmode=driving';
+    if(wps.length) url+='&waypoints='+wps.map(function(s){ return s.lat+','+s.lng; }).join('%7C');
+    out.push('<a class="sheet-btn" href="'+url+'" target="_blank" rel="noopener">Google Maps: pysähdykset '+
+      (i+1)+'–'+(i+chunk.length)+'</a>');
+  }
+  out.push('<button class="sheet-btn" data-ex="waze">Waze: seuraava pysähdys</button>');
+  out.push('<div style="height:6px"></div>');
+  out.push('<button class="sheet-btn" data-ex="send" style="background:var(--amber);color:#1A1200;border:none;">Lähetä koko reitti toiseen puhelimeen</button>');
+  out.push('<button class="sheet-btn" data-ex="copylink">Kopioi reittilinkki</button>');
+  $('exportBody').innerHTML=out.join('');
+  $('exportSheet').hidden=false;
+}
+function copyList(){
+  var sch=schedule(pendingStops());
+  if(!sch.rows.length){ toast('Ei pysähdyksiä','err'); return; }
+  var txt=sch.rows.map(function(r,i){
+    return (i+1)+'. '+hhmm(r.at)+'  '+r.stop.name+' — '+r.stop.address+
+      (r.stop.promisedTime?('  (luvattu '+r.stop.promisedTime+')'):'');
+  }).join('\n');
+  copyAndTell(txt,'Lista kopioitu');
+}
+
+/* ==================== Settings UI ==================== */
+function fillSettings(){
+  $('inService').value=set.serviceMin; $('inBuffer').value=set.bufferMin;
+  $('inWindow').value=set.windowMin; $('inCity').value=set.city;
+  $('inTpl').value=set.tpl; $('inSpeed').value=set.speed;
+  $('inStartAddr').value=set.startAddr; $('inStartTime').value=set.startTime;
+  segSet('segStart',set.startMode); segSet('segWhen',set.whenMode); segSet('segLate',set.lateMode);
+  $('startAddrWrap').hidden=set.startMode!=='manual';
+  $('startTimeWrap').hidden=set.whenMode!=='time';
+}
+function segSet(id,v){
+  Array.prototype.forEach.call($(id).children,function(b){ b.classList.toggle('on',b.dataset.v===v); });
+}
+function saveSettings(){
+  set.serviceMin=Math.max(0,parseInt($('inService').value,10)||0);
+  set.bufferMin=Math.max(0,parseInt($('inBuffer').value,10)||0);
+  set.windowMin=Math.max(0,parseInt($('inWindow').value,10)||0);
+  set.city=$('inCity').value.trim();
+  set.tpl=$('inTpl').value||DEF.tpl;
+  set.speed=Math.max(10,parseInt($('inSpeed').value,10)||42);
+  set.startTime=$('inStartTime').value||'';
+  saveSet(); $('setSheet').hidden=true; refresh();
+  toast('Asetukset tallennettu','good');
+}
+
+/* ==================== Events ==================== */
+$('addForm').addEventListener('submit',submitAdd);
+$('inAddr').addEventListener('input',onAddrInput);
+$('inAddr').addEventListener('blur',function(){ setTimeout(function(){ $('suggBox').hidden=true; },220); });
+$('suggBox').addEventListener('click',function(e){
+  var b=e.target.closest('[data-sg]'); if(!b) return;
+  var it=$('suggBox')._items[parseInt(b.dataset.sg,10)];
+  $('inAddr').value=it.label; cacheGeo(fullAddr(it.label),it); $('suggBox').hidden=true;
+  if(!$('inName').value.trim()) $('inName').focus();
+});
+
+document.addEventListener('click',function(e){
+  var c=e.target.closest('[data-close]');
+  if(c){ closeSheet(c.dataset.close); return; }
+  if(e.target.classList.contains('overlay')){ closeSheet(e.target.id); return; }
+
+  var chip=e.target.closest('[data-chip]');
+  if(chip){ $('setSheet').hidden=false; fillSettings(); return; }
+
+  var slot=e.target.closest('[data-slot]');
+  if(slot && slotCtx){ commitSlot(slot.dataset.slot); return; }
+
+  var hero=e.target.closest('[data-hero]');
+  if(hero){
+    var list=pendingStops(); if(!list.length) return;
+    var sch=schedule(list), r=sch.rows[0];
+    if(hero.dataset.hero==='nav') openStop(r.stop.id);
+    else if(hero.dataset.hero==='done') setDone(r.stop.id);
+    else copyAndTell(etaMsg(r.stop,r),'Kopioitu');
+    return;
+  }
+
+  var act=e.target.closest('[data-act]');
+  if(act){
+    e.stopPropagation();
+    var li=act.closest('.stop'); if(!li) return;
+    var id=li.dataset.id, s=findStop(id);
+    if(act.dataset.act==='done') setDone(id);
+    else if(act.dataset.act==='nav') openStop(id);
+    else if(act.dataset.act==='copy'){
+      var sch2=schedule(pendingStops()), row=null;
+      sch2.rows.forEach(function(x){ if(x.stop.id===id) row=x; });
+      var when=s.promisedTime?(s.promisedTime+(s.promiseWindow?('–'+hhmm(toMs(s.promisedTime,sch2.t0)+s.promiseWindow*60000)):'')):(row?hhmm(row.at):'');
+      copyAndTell(msg(s,when,row?Math.max(0,Math.round((row.at-Date.now())/60000)):null),'Kopioitu');
+    }
+    return;
+  }
+  var card=e.target.closest('[data-open]');
+  if(card){ var li2=card.closest('.stop'); if(li2) openStop(li2.dataset.id); return; }
+
+  var sa=e.target.closest('[data-sa]');
+  if(sa){
+    var sid=$('stopBody').dataset.id, st=findStop(sid); if(!st) return;
+    var a=sa.dataset.sa;
+    var sch3=schedule(pendingStops()), rw=null;
+    sch3.rows.forEach(function(x){ if(x.stop.id===sid) rw=x; });
+    if(a==='copytime'){
+      var when=st.promisedTime?(st.promisedTime+(st.promiseWindow?('–'+hhmm(toMs(st.promisedTime,sch3.t0)+st.promiseWindow*60000)):'')):(rw?hhmm(rw.at):'');
+      copyAndTell(msg(st,when,null),'Kopioitu');
+    }
+    else if(a==='send') shareLink('Navigoi: '+st.name, stopLink(st));
+    else if(a==='copyeta') copyAndTell(etaMsg(st,rw),'Kopioitu');
+    else if(a==='requote'){
+      snapshot();
+      $('stopSheet').hidden=true;
+      openSlots(st,'move');
+    }
+    else if(a==='first'){ toFirst(sid); $('stopSheet').hidden=true; }
+    else if(a==='up'){ moveStop(sid,-1); $('stopSheet').hidden=true; }
+    else if(a==='down'){ moveStop(sid,1); $('stopSheet').hidden=true; }
+    else if(a==='pin'){ st.pinned=!st.pinned; saveStops(); render(); $('stopSheet').hidden=true; }
+    else if(a==='strict'){
+      st.strict=!st.strict; saveStops(); render(); $('stopSheet').hidden=true;
+      toast(st.strict?(st.name+': aika ei enää jousta'):(st.name+': aika joustaa'),'good');
+    }
+    else if(a==='note'){
+      var n=prompt('Muistiinpano (portti, kerros, puh…)',st.note||'');
+      if(n!==null){ st.note=n.trim(); saveStops(); render(); $('stopSheet').hidden=true; }
+    }
+    else if(a==='reopen'){
+      snapshot(); st.status='pending'; st.doneAt=null;
+      var rest=stops.filter(function(x){ return x.id!==sid; });
+      stops=[st].concat(rest); saveStops(); render(); ensureMatrix(true).then(render);
+      $('stopSheet').hidden=true; $('doneSheet').hidden=true;
+      toast(st.name+' palautettu reitille','good','Kumoa',undo);
+    }
+    else if(a==='done'){ setDone(sid); $('stopSheet').hidden=true; }
+    else if(a==='cancel'){ removeStop(sid); $('stopSheet').hidden=true; }
+    return;
+  }
+
+  var ex=e.target.closest('[data-ex]');
+  if(ex){
+    var l=pendingStops(); if(!l.length) return;
+    if(ex.dataset.ex==='send') shareLink('Päivän reitti ('+l.length+' pysähdystä)', routeLink(l));
+    else if(ex.dataset.ex==='copylink'){
+      var u=routeLink(l);
+      if(u) copyAndTell(u,'Reittilinkki kopioitu');
+      else toast('Jakaminen vaatii https-osoitteen','err');
+    }
+    else window.open(wazeWeb(l[0]),'_blank');
+    return;
+  }
+
+  var nmGo=e.target.closest('[data-seen]');
+  if(nmGo){ navSeen[nmGo.dataset.seen]=1; saveSeen();
+    var row=nmGo.closest('.nm-row'); if(row) row.classList.add('seen'); return; }
+  if(e.target.closest('#nmToggle')){
+    localStorage.setItem('reitti_autoopen', autoOpenOn()?'0':'1');
+    $('nmToggle').innerHTML='Automaattinen avaus: <b>'+(autoOpenOn()?'päällä':'pois')+'</b> — napauta vaihtaaksesi';
+    $('nmSub').textContent=autoOpenOn()?'Waze avautuu itsestään':'Automaattinen avaus pois päältä';
+    return;
+  }
+});
+
+$('nmExit').onclick=function(){ location.hash=''; location.reload(); };
+$('nmImport').onclick=function(){
+  if(!navRows||!navRows.length) return;
+  if(!confirm('Lisätäänkö '+navRows.length+' pysähdystä tämän puhelimen listaan?')) return;
+  load();
+  navRows.forEach(function(r){
+    stops.push({id:uid(),name:r.name,address:r.address,lat:r.lat,lng:r.lng,
+      requestedTime:null,promisedTime:r.promisedTime||null,promiseWindow:r.promiseWindow||0,
+      strict:false,pinned:false,note:'',status:'pending',createdAt:Date.now(),doneAt:null});
+  });
+  saveStops(); location.hash=''; location.reload();
+};
+$('btnBulk').onclick=function(){ $('bulkSheet').hidden=false; };
+$('bulkGo').onclick=runBulk;
+$('btnSettings').onclick=function(){ fillSettings(); $('setSheet').hidden=false; };
+$('btnSaveSet').onclick=saveSettings;
+$('btnExport').onclick=exportSheet;
+$('btnCopyList').onclick=copyList;
+$('btnDone').onclick=function(){
+  var d=doneStops();
+  $('doneSub').textContent=d.length?(d.length+' hoidettu'):'Ei vielä valmiita.';
+  $('doneList').innerHTML=d.map(function(s,i){
+    return stopHtml({stop:s,at:s.doneAt||Date.now(),wait:0,legSec:0,legM:0,late:0},i,{t0:startMs()},true);
+  }).join('');
+  $('doneSheet').hidden=false;
+};
+$('btnOptimize').onclick=function(){
+  var l=pendingStops();
+  if(l.length<3){ toast('Optimointi vaatii vähintään 3 pysähdystä'); return; }
+  ensureMatrix(true).then(function(){
+    var r=optimizeOrder();
+    if(!r){ return; }
+    if(r.saved<1){ toast('Reitti on jo paras mahdollinen','good'); render(); return; }
+    snapshot();
+    stops=r.list.concat(stops.filter(function(s){ return s.status!=='pending'; }));
+    saveStops(); render();
+    toast('Järjestys optimoitu — säästyy noin '+r.saved+' min','good','Kumoa',undo);
+  });
+};
+$('btnClearAll').onclick=function(){
+  if(!confirm('Tyhjennetäänkö koko päivän reitti?')) return;
+  snapshot(); stops=[]; saveStops(); render(); $('setSheet').hidden=true;
+  toast('Tyhjennetty','','Kumoa',undo);
+};
+$('segStart').addEventListener('click',function(e){
+  var b=e.target.closest('[data-v]'); if(!b) return;
+  set.startMode=b.dataset.v; segSet('segStart',set.startMode);
+  $('startAddrWrap').hidden=set.startMode!=='manual';
+  saveSet();
+  if(set.startMode==='gps') askGps().then(function(){ refresh(); }).catch(function(){ toast('Sijaintia ei saatu','err'); render(); });
+  else refresh();
+});
+$('segLate').addEventListener('click',function(e){
+  var b=e.target.closest('[data-v]'); if(!b) return;
+  set.lateMode=b.dataset.v; segSet('segLate',set.lateMode); saveSet(); render();
+});
+$('segWhen').addEventListener('click',function(e){
+  var b=e.target.closest('[data-v]'); if(!b) return;
+  set.whenMode=b.dataset.v; segSet('segWhen',set.whenMode);
+  $('startTimeWrap').hidden=set.whenMode!=='time';
+  if(set.whenMode==='time'&&!$('inStartTime').value){
+    var d=new Date(); $('inStartTime').value=pad2(d.getHours())+':'+pad2(d.getMinutes());
+  }
+  set.startTime=$('inStartTime').value||''; saveSet(); render();
+});
+$('inStartTime').addEventListener('change',function(){ set.startTime=this.value; saveSet(); render(); });
+$('btnStartAddr').onclick=function(){
+  var v=$('inStartAddr').value.trim(); if(!v) return;
+  geocode(v).then(function(r){
+    if(!r.length){ toast('Osoitetta ei löytynyt','err'); return; }
+    set.startAddr=v; set.startLat=r[0].lat; set.startLng=r[0].lng; set.startMode='manual';
+    saveSet(); segSet('segStart','manual'); toast('Lähtöpaikka asetettu','good'); refresh();
+  }).catch(function(){ toast('Osoitehaku epäonnistui','err'); });
+};
+
+/* ==================== Init ==================== */
+if(initNav(location.hash||'')){
+  if('serviceWorker' in navigator){ try{ navigator.serviceWorker.register('sw.js').catch(function(){}); }catch(e){} }
+  return;
+}
+load(); render();
+if(set.startMode==='gps'){
+  askGps().then(function(){ refresh(); watchGps(); })
+  .catch(function(){ toast('Sijaintia ei saatu — aseta lähtöpaikka asetuksista','err'); render(); });
+} else refresh();
+tickT=setInterval(function(){ if(document.visibilityState==='visible') render(); },30000);
+document.addEventListener('visibilitychange',function(){ if(document.visibilityState==='visible') render(); });
+if('serviceWorker' in navigator){
+  try{ navigator.serviceWorker.register('sw.js').catch(function(){}); }catch(e){}
+}
+})();
+</script>
+</body>
+</html>

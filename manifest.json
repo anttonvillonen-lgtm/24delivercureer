@@ -1,0 +1,14 @@
+{
+  "name": "Reitti — kuljetusapuri",
+  "short_name": "Reitti",
+  "description": "Järjestää päivän kuljetukset ja kertoo heti, monelta ehdit kenenkin luo.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0B0E14",
+  "theme_color": "#0B0E14",
+  "lang": "fi",
+  "icons": [
+    { "src": "apple-touch-icon.png", "sizes": "180x180", "type": "image/png", "purpose": "any" }
+  ]
+}
